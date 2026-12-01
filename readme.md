@@ -1,7 +1,7 @@
 # QuizNet
 
 - Yahia Albaghdadi (ic26b166@technikum-wien.at)
-- Yasen Mihov (icXXbXXX@technikum-wien.at)
+- Yasen Mihov (mr26x001@technikum-wien.at)
 
 ## Beschreibung
 

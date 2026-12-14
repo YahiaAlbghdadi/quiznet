@@ -3,7 +3,8 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.StackPane?>
 
+<!-- TODO: (Yasen) Question screen: question text and answer buttons -->
 <StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-           fx:controller="at.fhtw.quiznet.ui.ClientController">
-    <Label text="QuizNet – Client"/>
+           fx:controller="at.fhtw.quiznet.ui.QuestionController">
+    <Label text="QuizNet – Question"/>
 </StackPane>

@@ -3,6 +3,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.StackPane?>
 
+<!-- TODO: (Yahia) load questions, list connected players, start game -->
 <StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
            fx:controller="at.fhtw.quiznet.ui.HostController">
     <Label text="QuizNet – Host"/>

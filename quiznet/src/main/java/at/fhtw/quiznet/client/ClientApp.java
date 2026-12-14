@@ -12,7 +12,7 @@ public class ClientApp extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/at/fhtw/quiznet/ui/client-view.fxml"));
+        FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/at/fhtw/quiznet/ui/connect-view.fxml"));
         stage.setTitle("QuizNet");
         stage.setScene(new Scene(loader.load(), 640, 480));
         stage.show();

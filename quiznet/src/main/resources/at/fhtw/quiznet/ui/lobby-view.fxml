@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+
+<!-- TODO: (Yasen) Lobby screen: list of players waiting for the host to start -->
+<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+           fx:controller="at.fhtw.quiznet.ui.LobbyController">
+    <Label text="QuizNet – Lobby"/>
+</StackPane>

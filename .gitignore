@@ -17,6 +17,7 @@ Thumbs.db
 
 # Local course documents (not part of the repo)
 *.xlsx
+!Projektdetails_WS26_Gruppe_06.xlsx
 *.pdf
 ~$*
 

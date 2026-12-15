@@ -1,5 +1,6 @@
 package at.fhtw.quiznet.ui;
 
+import at.fhtw.quiznet.client.ClientApp;
 import at.fhtw.quiznet.client.ConnectionSettings;
 import at.fhtw.quiznet.client.QuizClient;
 import at.fhtw.quiznet.net.JoinMessage;
@@ -26,7 +27,13 @@ public class ConnectController {
     private Label statusLabel;
 
     private final ConnectionSettings settings = new ConnectionSettings();
-    private final QuizClient client = new QuizClient();
+    private ClientApp app;
+    private QuizClient client;
+
+    public void init(ClientApp app, QuizClient client) {
+        this.app = app;
+        this.client = client;
+    }
 
     @FXML
     public void initialize() {
@@ -73,17 +80,18 @@ public class ConnectController {
         client.connect(
                 host,
                 port,
-                msg -> statusLabel.setText("Received: " + msg),
+                line -> app.handleServerLine(line),
                 err -> {
                     connectButton.setDisable(false);
                     statusLabel.setText(err);
                 },
                 () -> {
-                    statusLabel.setText("Connected.");
                     try {
+                        app.showLobbyView();
                         client.send(new JoinMessage(name));
                     } catch (IOException e) {
-                        statusLabel.setText("Failed to send JOIN: " + e.getMessage());
+                        connectButton.setDisable(false);
+                        statusLabel.setText("Failed to join lobby: " + e.getMessage());
                     }
                 });
     }

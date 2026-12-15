@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.layout.VBox?>
 
-<!-- TODO: (Yasen) Lobby screen: list of players waiting for the host to start -->
-<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-           fx:controller="at.fhtw.quiznet.ui.LobbyController">
-    <Label text="QuizNet – Lobby"/>
-</StackPane>
+<VBox alignment="CENTER" spacing="12.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="at.fhtw.quiznet.ui.LobbyController">
+    <padding>
+        <Insets bottom="24.0" left="24.0" right="24.0" top="24.0"/>
+    </padding>
+    <Label style="-fx-font-size: 20px; -fx-font-weight: bold;" text="QuizNet - Lobby"/>
+    <Label fx:id="statusLabel" text="Waiting for host to start the game..."/>
+    <ListView fx:id="playersListView" VBox.vgrow="ALWAYS"/>
+</VBox>

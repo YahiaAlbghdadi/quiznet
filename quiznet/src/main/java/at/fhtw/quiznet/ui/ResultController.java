@@ -14,10 +14,15 @@ public class ResultController {
     private ListView<String> scoreboardListView;
 
     private final ObservableList<String> entries = FXCollections.observableArrayList();
+    private Runnable onBackToConnect;
 
     @FXML
     public void initialize() {
         scoreboardListView.setItems(entries);
+    }
+
+    public void setOnBackToConnect(Runnable onBackToConnect) {
+        this.onBackToConnect = onBackToConnect;
     }
 
     public void setResults(String title, Iterable<String> rankings) {
@@ -25,6 +30,13 @@ public class ResultController {
         entries.clear();
         for (String item : rankings) {
             entries.add(item);
+        }
+    }
+
+    @FXML
+    private void onBack() {
+        if (onBackToConnect != null) {
+            onBackToConnect.run();
         }
     }
 }

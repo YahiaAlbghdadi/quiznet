@@ -47,6 +47,12 @@ public class ConnectController {
         nameField.setText(settings.getPlayerName());
     }
 
+    /** Shows a status or error text and lets the user try again. */
+    public void showStatus(String text) {
+        statusLabel.setText(text);
+        connectButton.setDisable(false);
+    }
+
     @FXML
     private void onConnect() {
         String host = hostField.getText().trim();
@@ -57,11 +63,19 @@ public class ConnectController {
             statusLabel.setText("Please enter host and player name.");
             return;
         }
+        if (name.contains("|")) {
+            statusLabel.setText("The player name must not contain '|'.");
+            return;
+        }
 
         try {
             port = Integer.parseInt(portField.getText().trim());
         } catch (NumberFormatException e) {
             statusLabel.setText("Invalid port number.");
+            return;
+        }
+        if (port < 1 || port > 65535) {
+            statusLabel.setText("Port must be between 1 and 65535.");
             return;
         }
 
@@ -81,17 +95,14 @@ public class ConnectController {
                 host,
                 port,
                 line -> app.handleServerLine(line),
-                err -> {
-                    connectButton.setDisable(false);
-                    statusLabel.setText(err);
-                },
+                error -> app.handleConnectionError(error),
                 () -> {
+                    // connected: ask to join, the lobby is shown when the server answers WELCOME
+                    statusLabel.setText("Joining...");
                     try {
-                        app.showLobbyView();
                         client.send(new JoinMessage(name));
                     } catch (IOException e) {
-                        connectButton.setDisable(false);
-                        statusLabel.setText("Failed to join lobby: " + e.getMessage());
+                        app.handleConnectionError("Failed to join lobby: " + e.getMessage());
                     }
                 });
     }

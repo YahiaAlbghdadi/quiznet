@@ -1,19 +1,22 @@
 package at.fhtw.quiznet.net;
 
-public class ResultMessage extends Message {
-    private final String summary;
+import java.util.List;
 
-    public ResultMessage(String summary) {
-        super("RESULT");
-        this.summary = summary;
+/** Server -> client: final ranking, e.g. ["Anna: 200", "Ben: 100"], best first. */
+public class ResultMessage extends Message {
+    private final List<String> rankings;
+
+    public ResultMessage(List<String> rankings) {
+        super(Protocol.RESULT);
+        this.rankings = rankings;
     }
 
-    public String getSummary() {
-        return summary;
+    public List<String> getRankings() {
+        return rankings;
     }
 
     @Override
     public String encode() {
-        return getType() + "|" + summary;
+        return getType() + Protocol.SEPARATOR + String.join(Protocol.SEPARATOR, rankings);
     }
 }

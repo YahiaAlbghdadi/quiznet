@@ -6,12 +6,13 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
+import at.fhtw.quiznet.net.Protocol;
 
 public class ConnectionSettings {
     private static final Path FILE_PATH = Path.of("quiznet-client.properties");
 
     private String host = "127.0.0.1";
-    private int port = 5000;
+    private int port = Protocol.DEFAULT_PORT;
     private String playerName = "";
 
     // Loads persisted connection details if the properties file exists.

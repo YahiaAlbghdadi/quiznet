@@ -1,6 +1,40 @@
 package at.fhtw.quiznet.net;
 
-/** Shared protocol constants (message types, separator, default port). Agree on this together first. */
+/**
+ * Shared protocol between server and client. One message per line (UTF-8),
+ * all fields separated by '|'. Names and texts must therefore not contain '|'.
+ *
+ * Client -> Server
+ *   JOIN|name                               join the lobby
+ *   ANSWER|questionNr|answerIndex           answer to question nr (index 0 = first option)
+ *
+ * Server -> Client
+ *   WELCOME|name                            join accepted
+ *   ERROR|text                              e.g. name already taken, game already running
+ *   PLAYERS|name1|name2|...                 current players in the lobby
+ *   QUESTION|nr|text|option1|option2[|option3|option4]
+ *                                           next question (nr starts at 1, 2 to 4 options)
+ *   RESULT|Anna: 200|Ben: 100|...           final ranking, best first
+ */
 public final class Protocol {
-    // TODO: (Yahia + Yasen) define message format, e.g. TYPE;field1;field2
+
+    public static final int DEFAULT_PORT = 5000;
+
+    public static final String SEPARATOR = "|";
+    /** For String.split(), because '|' has a special meaning in regular expressions. */
+    public static final String SEPARATOR_REGEX = "\\|";
+
+    // Client -> Server
+    public static final String JOIN = "JOIN";
+    public static final String ANSWER = "ANSWER";
+
+    // Server -> Client
+    public static final String WELCOME = "WELCOME";
+    public static final String ERROR = "ERROR";
+    public static final String PLAYERS = "PLAYERS";
+    public static final String QUESTION = "QUESTION";
+    public static final String RESULT = "RESULT";
+
+    private Protocol() {
+    }
 }

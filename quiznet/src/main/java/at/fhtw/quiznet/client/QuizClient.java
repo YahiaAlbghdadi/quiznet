@@ -22,6 +22,7 @@ public class QuizClient {
     private volatile boolean running;
 
     // Runs connection setup off the JavaFX application thread.
+    // All callbacks are called on the JavaFX thread.
     public void connect(
             String host,
             int port,
@@ -44,6 +45,9 @@ public class QuizClient {
                 Platform.runLater(() -> onError.accept("Connection timed out."));
             } catch (IOException e) {
                 Platform.runLater(() -> onError.accept("Server unreachable: " + e.getMessage()));
+            } catch (IllegalArgumentException e) {
+                // thrown by InetSocketAddress for a port outside 0-65535
+                Platform.runLater(() -> onError.accept("Invalid port: " + port));
             }
         }, "quiz-client-connect");
         connectThread.setDaemon(true);
@@ -52,20 +56,28 @@ public class QuizClient {
 
     // Listens for incoming lines on a dedicated background thread.
     private void startReaderThread(Consumer<String> onMessage, Consumer<String> onError) {
+        Socket mySocket = socket; // the reader only ever closes its own socket, never a newer one
         Thread readerThread = new Thread(() -> {
             try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+                    new InputStreamReader(mySocket.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while (running && (line = reader.readLine()) != null) {
                     String received = line;
                     Platform.runLater(() -> onMessage.accept(received));
+                }
+                if (running) {
+                    // readLine() returned null: the server closed the connection
+                    Platform.runLater(() -> onError.accept("The server closed the connection."));
                 }
             } catch (IOException e) {
                 if (running) {
                     Platform.runLater(() -> onError.accept("Connection lost: " + e.getMessage()));
                 }
             } finally {
-                disconnect();
+                try {
+                    mySocket.close();
+                } catch (IOException ignored) {
+                }
             }
         }, "quiz-client-reader");
         readerThread.setDaemon(true);

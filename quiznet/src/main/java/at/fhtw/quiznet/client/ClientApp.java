@@ -1,17 +1,17 @@
 package at.fhtw.quiznet.client;
 
-import at.fhtw.quiznet.net.JoinMessage;
+import at.fhtw.quiznet.net.ErrorMessage;
 import at.fhtw.quiznet.net.Message;
 import at.fhtw.quiznet.net.MessageParser;
+import at.fhtw.quiznet.net.PlayersMessage;
 import at.fhtw.quiznet.net.QuestionMessage;
 import at.fhtw.quiznet.net.ResultMessage;
+import at.fhtw.quiznet.net.WelcomeMessage;
 import at.fhtw.quiznet.ui.ConnectController;
 import at.fhtw.quiznet.ui.LobbyController;
 import at.fhtw.quiznet.ui.QuestionController;
 import at.fhtw.quiznet.ui.ResultController;
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -22,107 +22,120 @@ public class ClientApp extends Application {
     private final QuizClient client = new QuizClient();
     private final MessageParser parser = new MessageParser();
 
+    // only the controller of the screen that is currently shown is not null
+    private ConnectController connectController;
     private LobbyController lobbyController;
     private QuestionController questionController;
     private ResultController resultController;
 
     @Override
-    public void start(Stage stage) throws IOException {
+    public void start(Stage stage) {
         this.primaryStage = stage;
         this.primaryStage.setTitle("QuizNet - Client");
         this.primaryStage.setOnCloseRequest(event -> client.disconnect());
-        showConnectView();
+        showConnectView(null);
         this.primaryStage.show();
     }
 
-    public void showConnectView() throws IOException {
-        FXMLLoader loader = new FXMLLoader(
-                ClientApp.class.getResource("/at/fhtw/quiznet/ui/connect-view.fxml"));
-        Scene scene = new Scene(loader.load(), 460, 340);
-        ConnectController controller = loader.getController();
-        controller.init(this, client);
-        primaryStage.setScene(scene);
-    }
-
-    public void showLobbyView() throws IOException {
-        FXMLLoader loader = new FXMLLoader(
-                ClientApp.class.getResource("/at/fhtw/quiznet/ui/lobby-view.fxml"));
-        Scene scene = new Scene(loader.load(), 460, 380);
-        lobbyController = loader.getController();
+    /** Loads an FXML view and puts it on the stage. Returns the loader to get the controller. */
+    private FXMLLoader showView(String fxml, double width, double height) {
+        FXMLLoader loader = new FXMLLoader(ClientApp.class.getResource("/at/fhtw/quiznet/ui/" + fxml));
+        try {
+            primaryStage.setScene(new Scene(loader.load(), width, height));
+        } catch (IOException e) {
+            throw new RuntimeException("Could not load " + fxml, e);
+        }
+        connectController = null;
+        lobbyController = null;
         questionController = null;
         resultController = null;
-        primaryStage.setScene(scene);
+        return loader;
     }
 
-    public void showQuestionView() throws IOException {
-        FXMLLoader loader = new FXMLLoader(
-                ClientApp.class.getResource("/at/fhtw/quiznet/ui/question-view.fxml"));
-        Scene scene = new Scene(loader.load(), 540, 420);
-        questionController = loader.getController();
+    /** Shows the connect screen, optionally with an error / status text. */
+    public void showConnectView(String status) {
+        connectController = showView("connect-view.fxml", 460, 340).getController();
+        connectController.init(this, client);
+        if (status != null) {
+            connectController.showStatus(status);
+        }
+    }
+
+    private void showLobbyView() {
+        lobbyController = showView("lobby-view.fxml", 460, 380).getController();
+    }
+
+    private void showQuestionView() {
+        questionController = showView("question-view.fxml", 540, 420).getController();
         questionController.setClient(client);
-        lobbyController = null;
-        resultController = null;
-        primaryStage.setScene(scene);
     }
 
-    public void showResultView() throws IOException {
-        FXMLLoader loader = new FXMLLoader(
-                ClientApp.class.getResource("/at/fhtw/quiznet/ui/result-view.fxml"));
-        Scene scene = new Scene(loader.load(), 460, 380);
-        resultController = loader.getController();
+    private void showResultView() {
+        resultController = showView("result-view.fxml", 460, 380).getController();
         resultController.setOnBackToConnect(() -> {
             client.disconnect();
-            try {
-                showConnectView();
-            } catch (IOException ignored) {
-            }
+            showConnectView(null);
         });
-        lobbyController = null;
-        questionController = null;
-        primaryStage.setScene(scene);
     }
 
+    /** Called on the JavaFX thread for every line the server sends. */
     public void handleServerLine(String rawLine) {
+        Message message;
         try {
-            Message message = parser.parse(rawLine);
-            if (message instanceof JoinMessage joinMessage) {
-                if (lobbyController == null) {
-                    showLobbyView();
-                }
-                List<String> players = Arrays.stream(joinMessage.getPlayerName().split(","))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .toList();
-                if (players.size() > 1) {
-                    lobbyController.setPlayers(players);
-                } else if (players.size() == 1) {
-                    lobbyController.addPlayer(players.get(0));
-                }
-            } else if (message instanceof QuestionMessage questionMessage) {
-                if (questionController == null) {
-                    showQuestionView();
-                }
-                String[] parts = questionMessage.getPayload().split("\\|");
-                String prompt = parts.length > 0 ? parts[0] : "";
-                String a = parts.length > 1 ? parts[1] : "";
-                String b = parts.length > 2 ? parts[2] : "";
-                String c = parts.length > 3 ? parts[3] : "";
-                String d = parts.length > 4 ? parts[4] : "";
-                questionController.displayQuestion(prompt, a, b, c, d);
-            } else if (message instanceof ResultMessage resultMessage) {
-                if (resultController == null) {
-                    showResultView();
-                }
-                List<String> rankings = Arrays.stream(resultMessage.getSummary().split(";"))
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .toList();
-                resultController.setResults("Final Scoreboard", rankings);
+            message = parser.parse(rawLine);
+        } catch (IllegalArgumentException e) {
+            showError("Invalid message from server: " + e.getMessage());
+            return;
+        }
+
+        if (message instanceof WelcomeMessage) {
+            showLobbyView();
+        } else if (message instanceof ErrorMessage) {
+            String text = ((ErrorMessage) message).getText();
+            if (connectController != null) {
+                // join was rejected (e.g. name taken) -> close the connection, user can try again
+                client.disconnect();
+                connectController.showStatus(text);
+            } else {
+                showError(text);
             }
-        } catch (Exception e) {
+        } else if (message instanceof PlayersMessage) {
             if (lobbyController != null) {
-                lobbyController.setStatus("Protocol error: " + e.getMessage());
+                lobbyController.setPlayers(((PlayersMessage) message).getPlayerNames());
             }
+        } else if (message instanceof QuestionMessage) {
+            QuestionMessage question = (QuestionMessage) message;
+            if (questionController == null) {
+                showQuestionView();
+            }
+            questionController.displayQuestion(question.getQuestionNr(), question.getText(), question.getOptions());
+        } else if (message instanceof ResultMessage) {
+            showResultView();
+            resultController.setResults("Final Scoreboard", ((ResultMessage) message).getRankings());
+        } else {
+            showError("Unexpected message from server: " + rawLine);
+        }
+    }
+
+    /** Called on the JavaFX thread when connecting fails or the connection is lost. */
+    public void handleConnectionError(String text) {
+        if (resultController != null) {
+            return; // game is over, the server closing the connection is expected
+        }
+        client.disconnect();
+        showConnectView(text);
+    }
+
+    /** Shows an error on the screen that is currently visible. */
+    private void showError(String text) {
+        if (connectController != null) {
+            connectController.showStatus(text);
+        } else if (lobbyController != null) {
+            lobbyController.setStatus(text);
+        } else if (questionController != null) {
+            questionController.showFeedback(text);
+        } else {
+            System.err.println(text);
         }
     }
 

@@ -1,10 +1,11 @@
 package at.fhtw.quiznet.net;
 
+/** Client -> server: player wants to join with a name. */
 public class JoinMessage extends Message {
     private final String playerName;
 
     public JoinMessage(String playerName) {
-        super("JOIN");
+        super(Protocol.JOIN);
         this.playerName = playerName;
     }
 
@@ -14,6 +15,6 @@ public class JoinMessage extends Message {
 
     @Override
     public String encode() {
-        return getType() + "|" + playerName;
+        return getType() + Protocol.SEPARATOR + playerName;
     }
 }

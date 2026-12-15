@@ -3,6 +3,7 @@ package at.fhtw.quiznet.ui;
 import at.fhtw.quiznet.client.QuizClient;
 import at.fhtw.quiznet.net.AnswerMessage;
 import java.io.IOException;
+import java.util.List;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -27,49 +28,59 @@ public class QuestionController {
     private Label feedbackLabel;
 
     private QuizClient client;
+    private int questionNr;
 
     public void setClient(QuizClient client) {
         this.client = client;
     }
 
-    public void displayQuestion(String questionText, String a, String b, String c, String d) {
-        questionLabel.setText(questionText);
-        optionAButton.setText(a);
-        optionBButton.setText(b);
-        optionCButton.setText(c);
-        optionDButton.setText(d);
+    /** Shows the question; buttons without an option (e.g. true/false questions) are hidden. */
+    public void displayQuestion(int questionNr, String questionText, List<String> options) {
+        this.questionNr = questionNr;
+        questionLabel.setText(questionNr + ". " + questionText);
+        Button[] buttons = {optionAButton, optionBButton, optionCButton, optionDButton};
+        for (int i = 0; i < buttons.length; i++) {
+            boolean hasOption = i < options.size();
+            buttons[i].setText(hasOption ? options.get(i) : "");
+            buttons[i].setVisible(hasOption);
+            buttons[i].setManaged(hasOption);
+            buttons[i].setDisable(false);
+        }
         feedbackLabel.setText("");
-        setOptionsDisabled(false);
+    }
+
+    public void showFeedback(String text) {
+        feedbackLabel.setText(text);
     }
 
     @FXML
     private void onSelectA() {
-        submitAnswer(optionAButton.getText());
+        submitAnswer(0);
     }
 
     @FXML
     private void onSelectB() {
-        submitAnswer(optionBButton.getText());
+        submitAnswer(1);
     }
 
     @FXML
     private void onSelectC() {
-        submitAnswer(optionCButton.getText());
+        submitAnswer(2);
     }
 
     @FXML
     private void onSelectD() {
-        submitAnswer(optionDButton.getText());
+        submitAnswer(3);
     }
 
-    private void submitAnswer(String answer) {
+    private void submitAnswer(int answerIndex) {
         setOptionsDisabled(true);
         if (client == null) {
             feedbackLabel.setText("No active client.");
             return;
         }
         try {
-            client.send(new AnswerMessage(answer));
+            client.send(new AnswerMessage(questionNr, answerIndex));
             feedbackLabel.setText("Answer submitted.");
         } catch (IOException e) {
             feedbackLabel.setText("Failed to send answer: " + e.getMessage());

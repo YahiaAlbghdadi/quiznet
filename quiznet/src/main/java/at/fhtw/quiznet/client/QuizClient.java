@@ -21,6 +21,7 @@ public class QuizClient {
     private BufferedWriter writer;
     private volatile boolean running;
 
+    // Runs connection setup off the JavaFX application thread.
     public void connect(
             String host,
             int port,
@@ -38,17 +39,18 @@ public class QuizClient {
                 Platform.runLater(onConnected);
                 startReaderThread(onMessage, onError);
             } catch (UnknownHostException e) {
-                Platform.runLater(() -> onError.accept("Непознат хост: " + host));
+                Platform.runLater(() -> onError.accept("Unknown host: " + host));
             } catch (SocketTimeoutException e) {
-                Platform.runLater(() -> onError.accept("Времето за свързване изтече (timeout)."));
+                Platform.runLater(() -> onError.accept("Connection timed out."));
             } catch (IOException e) {
-                Platform.runLater(() -> onError.accept("Сървърът не е достъпен: " + e.getMessage()));
+                Platform.runLater(() -> onError.accept("Server unreachable: " + e.getMessage()));
             }
         }, "quiz-client-connect");
         connectThread.setDaemon(true);
         connectThread.start();
     }
 
+    // Listens for incoming lines on a dedicated background thread.
     private void startReaderThread(Consumer<String> onMessage, Consumer<String> onError) {
         Thread readerThread = new Thread(() -> {
             try (BufferedReader reader = new BufferedReader(
@@ -60,7 +62,7 @@ public class QuizClient {
                 }
             } catch (IOException e) {
                 if (running) {
-                    Platform.runLater(() -> onError.accept("Връзката беше прекъсната: " + e.getMessage()));
+                    Platform.runLater(() -> onError.accept("Connection lost: " + e.getMessage()));
                 }
             } finally {
                 disconnect();
@@ -72,7 +74,7 @@ public class QuizClient {
 
     public synchronized void send(Message message) throws IOException {
         if (writer == null || socket == null || socket.isClosed()) {
-            throw new IOException("Няма активна връзка към сървъра.");
+            throw new IOException("No active server connection.");
         }
         writer.write(message.encode());
         writer.newLine();

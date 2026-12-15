@@ -14,6 +14,7 @@ public class ConnectionSettings {
     private int port = 5000;
     private String playerName = "";
 
+    // Loads persisted connection details if the properties file exists.
     public void load() throws IOException {
         if (!Files.exists(FILE_PATH)) {
             return;
@@ -33,6 +34,7 @@ public class ConnectionSettings {
         }
     }
 
+    // Persists current connection details to disk.
     public void save() throws IOException {
         Properties props = new Properties();
         props.setProperty("host", host);

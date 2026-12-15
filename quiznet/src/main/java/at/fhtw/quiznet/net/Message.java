@@ -11,5 +11,6 @@ public abstract class Message {
         return type;
     }
 
+    // Serializes the message into a wire-safe string representation.
     public abstract String encode();
 }

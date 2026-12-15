@@ -33,7 +33,7 @@ public class ConnectController {
         try {
             settings.load();
         } catch (IOException e) {
-            statusLabel.setText("Неуспешно зареждане на настройките.");
+            statusLabel.setText("Failed to load connection settings.");
         }
         hostField.setText(settings.getHost());
         portField.setText(String.valueOf(settings.getPort()));
@@ -47,14 +47,14 @@ public class ConnectController {
         int port;
 
         if (host.isEmpty() || name.isEmpty()) {
-            statusLabel.setText("Въведи хост и име на играч.");
+            statusLabel.setText("Please enter host and player name.");
             return;
         }
 
         try {
             port = Integer.parseInt(portField.getText().trim());
         } catch (NumberFormatException e) {
-            statusLabel.setText("Невалиден порт.");
+            statusLabel.setText("Invalid port number.");
             return;
         }
 
@@ -64,26 +64,26 @@ public class ConnectController {
         try {
             settings.save();
         } catch (IOException e) {
-            statusLabel.setText("Неуспешен запис на настройките.");
+            statusLabel.setText("Failed to save connection settings.");
         }
 
         connectButton.setDisable(true);
-        statusLabel.setText("Свързване...");
+        statusLabel.setText("Connecting...");
 
         client.connect(
                 host,
                 port,
-                msg -> statusLabel.setText("Получено: " + msg),
+                msg -> statusLabel.setText("Received: " + msg),
                 err -> {
                     connectButton.setDisable(false);
                     statusLabel.setText(err);
                 },
                 () -> {
-                    statusLabel.setText("Свързан успешно.");
+                    statusLabel.setText("Connected.");
                     try {
                         client.send(new JoinMessage(name));
                     } catch (IOException e) {
-                        statusLabel.setText("Грешка при изпращане на JOIN: " + e.getMessage());
+                        statusLabel.setText("Failed to send JOIN: " + e.getMessage());
                     }
                 });
     }

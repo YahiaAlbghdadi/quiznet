@@ -65,14 +65,14 @@ public class QuestionController {
     private void submitAnswer(String answer) {
         setOptionsDisabled(true);
         if (client == null) {
-            feedbackLabel.setText("Няма активен клиент.");
+            feedbackLabel.setText("No active client.");
             return;
         }
         try {
             client.send(new AnswerMessage(answer));
-            feedbackLabel.setText("Отговорът е изпратен.");
+            feedbackLabel.setText("Answer submitted.");
         } catch (IOException e) {
-            feedbackLabel.setText("Грешка при изпращане: " + e.getMessage());
+            feedbackLabel.setText("Failed to send answer: " + e.getMessage());
             setOptionsDisabled(false);
         }
     }

@@ -1,6 +1,19 @@
 package at.fhtw.quiznet.net;
 
-/** Server -> client: result after a question / final ranking. */
 public class ResultMessage extends Message {
-    // TODO: (Yasen) correct answer, scores, override encode()
+    private final String summary;
+
+    public ResultMessage(String summary) {
+        super("RESULT");
+        this.summary = summary;
+    }
+
+    public String getSummary() {
+        return summary;
+    }
+
+    @Override
+    public String encode() {
+        return getType() + "|" + summary;
+    }
 }

@@ -1,6 +1,19 @@
 package at.fhtw.quiznet.net;
 
-/** Client -> server: the player's answer to the current question. */
 public class AnswerMessage extends Message {
-    // TODO: (Yasen) question id, answer, override encode()
+    private final String answer;
+
+    public AnswerMessage(String answer) {
+        super("ANSWER");
+        this.answer = answer;
+    }
+
+    public String getAnswer() {
+        return answer;
+    }
+
+    @Override
+    public String encode() {
+        return getType() + "|" + answer;
+    }
 }

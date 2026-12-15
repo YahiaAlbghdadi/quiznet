@@ -1,6 +1,90 @@
 package at.fhtw.quiznet.ui;
 
-/** Controller for connect-view.fxml. */
+import at.fhtw.quiznet.client.ConnectionSettings;
+import at.fhtw.quiznet.client.QuizClient;
+import at.fhtw.quiznet.net.JoinMessage;
+import java.io.IOException;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+
 public class ConnectController {
-    // TODO: (Yasen) Connection screen: name, host, port, connect button, error display
+    @FXML
+    private TextField hostField;
+
+    @FXML
+    private TextField portField;
+
+    @FXML
+    private TextField nameField;
+
+    @FXML
+    private Button connectButton;
+
+    @FXML
+    private Label statusLabel;
+
+    private final ConnectionSettings settings = new ConnectionSettings();
+    private final QuizClient client = new QuizClient();
+
+    @FXML
+    public void initialize() {
+        try {
+            settings.load();
+        } catch (IOException e) {
+            statusLabel.setText("Неуспешно зареждане на настройките.");
+        }
+        hostField.setText(settings.getHost());
+        portField.setText(String.valueOf(settings.getPort()));
+        nameField.setText(settings.getPlayerName());
+    }
+
+    @FXML
+    private void onConnect() {
+        String host = hostField.getText().trim();
+        String name = nameField.getText().trim();
+        int port;
+
+        if (host.isEmpty() || name.isEmpty()) {
+            statusLabel.setText("Въведи хост и име на играч.");
+            return;
+        }
+
+        try {
+            port = Integer.parseInt(portField.getText().trim());
+        } catch (NumberFormatException e) {
+            statusLabel.setText("Невалиден порт.");
+            return;
+        }
+
+        settings.setHost(host);
+        settings.setPort(port);
+        settings.setPlayerName(name);
+        try {
+            settings.save();
+        } catch (IOException e) {
+            statusLabel.setText("Неуспешен запис на настройките.");
+        }
+
+        connectButton.setDisable(true);
+        statusLabel.setText("Свързване...");
+
+        client.connect(
+                host,
+                port,
+                msg -> statusLabel.setText("Получено: " + msg),
+                err -> {
+                    connectButton.setDisable(false);
+                    statusLabel.setText(err);
+                },
+                () -> {
+                    statusLabel.setText("Свързан успешно.");
+                    try {
+                        client.send(new JoinMessage(name));
+                    } catch (IOException e) {
+                        statusLabel.setText("Грешка при изпращане на JOIN: " + e.getMessage());
+                    }
+                });
+    }
 }

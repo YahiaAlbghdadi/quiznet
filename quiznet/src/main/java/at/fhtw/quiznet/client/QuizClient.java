@@ -1,6 +1,91 @@
 package at.fhtw.quiznet.client;
 
-/** TCP connection to the server; receives messages on its own thread. */
+import at.fhtw.quiznet.net.Message;
+import java.io.BufferedReader;
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
+import javafx.application.Platform;
+
 public class QuizClient {
-    // TODO (Yasen): connect, send/receive messages, Platform.runLater for GUI updates
+    private static final int CONNECT_TIMEOUT_MS = 4000;
+
+    private Socket socket;
+    private BufferedWriter writer;
+    private volatile boolean running;
+
+    public void connect(
+            String host,
+            int port,
+            Consumer<String> onMessage,
+            Consumer<String> onError,
+            Runnable onConnected) {
+        Thread connectThread = new Thread(() -> {
+            try {
+                Socket newSocket = new Socket();
+                newSocket.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
+                socket = newSocket;
+                writer = new BufferedWriter(
+                        new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
+                running = true;
+                Platform.runLater(onConnected);
+                startReaderThread(onMessage, onError);
+            } catch (UnknownHostException e) {
+                Platform.runLater(() -> onError.accept("Непознат хост: " + host));
+            } catch (SocketTimeoutException e) {
+                Platform.runLater(() -> onError.accept("Времето за свързване изтече (timeout)."));
+            } catch (IOException e) {
+                Platform.runLater(() -> onError.accept("Сървърът не е достъпен: " + e.getMessage()));
+            }
+        }, "quiz-client-connect");
+        connectThread.setDaemon(true);
+        connectThread.start();
+    }
+
+    private void startReaderThread(Consumer<String> onMessage, Consumer<String> onError) {
+        Thread readerThread = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while (running && (line = reader.readLine()) != null) {
+                    String received = line;
+                    Platform.runLater(() -> onMessage.accept(received));
+                }
+            } catch (IOException e) {
+                if (running) {
+                    Platform.runLater(() -> onError.accept("Връзката беше прекъсната: " + e.getMessage()));
+                }
+            } finally {
+                disconnect();
+            }
+        }, "quiz-client-reader");
+        readerThread.setDaemon(true);
+        readerThread.start();
+    }
+
+    public synchronized void send(Message message) throws IOException {
+        if (writer == null || socket == null || socket.isClosed()) {
+            throw new IOException("Няма активна връзка към сървъра.");
+        }
+        writer.write(message.encode());
+        writer.newLine();
+        writer.flush();
+    }
+
+    public void disconnect() {
+        running = false;
+        if (socket != null && !socket.isClosed()) {
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+            }
+        }
+    }
 }

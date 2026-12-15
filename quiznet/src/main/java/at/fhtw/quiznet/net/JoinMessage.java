@@ -1,6 +1,19 @@
 package at.fhtw.quiznet.net;
 
-/** Client -> server: player wants to join with a name. */
 public class JoinMessage extends Message {
-    // TODO: (Yasen) player name, override encode()
+    private final String playerName;
+
+    public JoinMessage(String playerName) {
+        super("JOIN");
+        this.playerName = playerName;
+    }
+
+    public String getPlayerName() {
+        return playerName;
+    }
+
+    @Override
+    public String encode() {
+        return getType() + "|" + playerName;
+    }
 }

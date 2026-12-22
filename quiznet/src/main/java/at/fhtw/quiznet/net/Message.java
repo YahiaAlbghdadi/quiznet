@@ -1,6 +1,16 @@
 package at.fhtw.quiznet.net;
 
-/** Base class of the network protocol messages (JoinMessage, AnswerMessage, ...). */
 public abstract class Message {
-    // TODO (Yasen): encode() / decode
+    private final String type;
+
+    protected Message(String type) {
+        this.type = type;
+    }
+
+    public String getType() {
+        return type;
+    }
+
+    // Serializes the message into a wire-safe string representation.
+    public abstract String encode();
 }

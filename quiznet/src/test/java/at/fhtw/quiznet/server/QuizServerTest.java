@@ -49,7 +49,7 @@ class QuizServerTest {
         String waitFor(String type) throws Exception {
             String line;
             while ((line = in.readLine()) != null) {
-                if (line.startsWith(type + ";") || line.equals(type)) {
+                if (line.startsWith(type + "|") || line.equals(type)) {
                     return line;
                 }
             }
@@ -60,11 +60,11 @@ class QuizServerTest {
     @Test
     void duplicateNameIsRejected() throws Exception {
         TestClient anna = new TestClient();
-        anna.out.println("JOIN;Anna");
-        assertEquals("WELCOME;Anna", anna.waitFor("WELCOME"));
+        anna.out.println("JOIN|Anna");
+        assertEquals("WELCOME|Anna", anna.waitFor("WELCOME"));
 
         TestClient anna2 = new TestClient();
-        anna2.out.println("JOIN;anna");
+        anna2.out.println("JOIN|anna");
         assertTrue(anna2.waitFor("ERROR").contains("vergeben"));
     }
 
@@ -72,9 +72,9 @@ class QuizServerTest {
     void fullGameGivesPointsForCorrectAnswers() throws Exception {
         TestClient anna = new TestClient();
         TestClient ben = new TestClient();
-        anna.out.println("JOIN;Anna");
+        anna.out.println("JOIN|Anna");
         anna.waitFor("WELCOME");
-        ben.out.println("JOIN;Ben");
+        ben.out.println("JOIN|Ben");
         ben.waitFor("WELCOME");
         while (!anna.waitFor("PLAYERS").contains("Ben")) {
             // wait until Anna sees both players
@@ -85,29 +85,28 @@ class QuizServerTest {
                 new TrueFalseQuestion("Java ist eine Insel.", true));
         server.startGame(questions);
 
-        assertEquals("QUESTION;1;2;MC;2;Hauptstadt?;Wien|Graz", anna.waitFor("QUESTION"));
+        assertEquals("QUESTION|1|Hauptstadt?|Wien|Graz", anna.waitFor("QUESTION"));
         ben.waitFor("QUESTION");
-        anna.out.println("ANSWER;1;0"); // correct
-        ben.out.println("ANSWER;1;1");  // wrong
-        assertEquals("RESULT;1;0;Anna=100|Ben=0", anna.waitFor("RESULT"));
+        anna.out.println("ANSWER|1|0"); // correct
+        ben.out.println("ANSWER|1|1");  // wrong
 
         anna.waitFor("QUESTION");
         ben.waitFor("QUESTION");
-        anna.out.println("ANSWER;2;0");
-        ben.out.println("ANSWER;2;0");
+        anna.out.println("ANSWER|2|0");
+        ben.out.println("ANSWER|2|0");
 
-        assertEquals("END;Anna=200|Ben=100", ben.waitFor("END"));
+        assertEquals("RESULT|Anna: 200|Ben: 100", ben.waitFor("RESULT"));
     }
 
     @Test
     void cannotJoinRunningGame() throws Exception {
         TestClient anna = new TestClient();
-        anna.out.println("JOIN;Anna");
+        anna.out.println("JOIN|Anna");
         anna.waitFor("WELCOME");
         server.startGame(List.of(new TrueFalseQuestion("Frage?", true)));
 
         TestClient late = new TestClient();
-        late.out.println("JOIN;Zu spät");
+        late.out.println("JOIN|Zu spät");
         assertTrue(late.waitFor("ERROR").contains("läuft bereits"));
     }
 }

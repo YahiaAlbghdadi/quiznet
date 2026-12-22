@@ -4,6 +4,8 @@ import at.fhtw.quiznet.model.MultipleChoiceQuestion;
 import at.fhtw.quiznet.model.Player;
 import at.fhtw.quiznet.model.Question;
 import at.fhtw.quiznet.net.Protocol;
+import at.fhtw.quiznet.net.QuestionMessage;
+import at.fhtw.quiznet.net.ResultMessage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,7 +21,7 @@ class GameSession implements Runnable {
     private final int secondsPerQuestion;
     private final int pauseMillis;
 
-    private final Map<Player, String> answers = new HashMap<>(); // answers to the current question
+    private final Map<Player, Integer> answers = new HashMap<>(); // answers to the current question
     private int currentNr = 0;                                    // 0 = no question open
     private volatile boolean running = true;
 
@@ -46,7 +48,7 @@ class GameSession implements Runnable {
         } catch (InterruptedException e) {
             server.log("Spiel abgebrochen");
         }
-        server.broadcast(Protocol.END + ";" + ranking());
+        server.broadcast(new ResultMessage(ranking()));
         server.log("Spiel beendet: " + ranking());
         server.gameFinished();
     }
@@ -62,17 +64,12 @@ class GameSession implements Runnable {
             Thread.sleep(100);
         }
 
-        Map<Player, String> given = closeQuestion();
+        Map<Player, Integer> given = closeQuestion();
         for (Player player : given.keySet()) {
-            if (question.checkAnswer(given.get(player))) {
+            if (question.checkAnswer(String.valueOf(given.get(player)))) {
                 player.addPoints(question.getPoints());
             }
         }
-        int correctIndex = -1;
-        if (question instanceof MultipleChoiceQuestion) {
-            correctIndex = ((MultipleChoiceQuestion) question).getCorrectIndex();
-        }
-        server.broadcast(Protocol.RESULT + ";" + nr + ";" + correctIndex + ";" + ranking());
     }
 
     private synchronized void startQuestion(int nr) {
@@ -81,7 +78,7 @@ class GameSession implements Runnable {
     }
 
     /** Stops accepting answers and returns a copy of the answers given. */
-    private synchronized Map<Player, String> closeQuestion() {
+    private synchronized Map<Player, Integer> closeQuestion() {
         currentNr = 0;
         return new HashMap<>(answers);
     }
@@ -96,7 +93,7 @@ class GameSession implements Runnable {
     }
 
     /** Called from a ClientHandler thread. Only the first answer per player counts. */
-    synchronized void answer(Player player, int nr, String answer) {
+    synchronized void answer(Player player, int nr, int answer) {
         if (nr == currentNr && players.contains(player) && !answers.containsKey(player)) {
             answers.put(player, answer);
         }
@@ -106,23 +103,22 @@ class GameSession implements Runnable {
         running = false;
     }
 
-    private String questionMessage(int nr, Question question) {
-        String options = "";
+    private QuestionMessage questionMessage(int nr, Question question) {
+        List<String> options = new ArrayList<>();
         if (question instanceof MultipleChoiceQuestion) {
-            options = String.join("|", ((MultipleChoiceQuestion) question).getOptions());
+            options = ((MultipleChoiceQuestion) question).getOptions();
         }
-        return Protocol.QUESTION + ";" + nr + ";" + questions.size() + ";" + question.getType() + ";"
-                + secondsPerQuestion + ";" + question.getText() + ";" + options;
+        return new QuestionMessage(nr, Protocol.clean(question.getText()), options);
     }
 
-    /** "name=score|name=score", best first. */
-    private String ranking() {
+    /** Entries like "Anna: 200", best first. */
+    private List<String> ranking() {
         List<Player> sorted = new ArrayList<>(players);
         sorted.sort((a, b) -> b.getScore() - a.getScore());
         List<String> entries = new ArrayList<>();
         for (Player player : sorted) {
-            entries.add(player.getName() + "=" + player.getScore());
+            entries.add(player.getName() + ": " + player.getScore());
         }
-        return String.join("|", entries);
+        return entries;
     }
 }

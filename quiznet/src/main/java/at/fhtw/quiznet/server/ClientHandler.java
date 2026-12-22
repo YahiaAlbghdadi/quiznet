@@ -1,7 +1,13 @@
 package at.fhtw.quiznet.server;
 
 import at.fhtw.quiznet.model.Player;
+import at.fhtw.quiznet.net.AnswerMessage;
+import at.fhtw.quiznet.net.ErrorMessage;
+import at.fhtw.quiznet.net.JoinMessage;
+import at.fhtw.quiznet.net.Message;
+import at.fhtw.quiznet.net.MessageParser;
 import at.fhtw.quiznet.net.Protocol;
+import at.fhtw.quiznet.net.WelcomeMessage;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -13,9 +19,12 @@ import java.nio.charset.StandardCharsets;
 /** Handles the connection to one player on its own thread. */
 class ClientHandler implements Runnable {
 
+    private static final int MAX_NAME_LENGTH = 20;
+
     private final Socket socket;
     private final QuizServer server;
     private final PrintWriter out;
+    private final MessageParser parser = new MessageParser();
     private volatile Player player; // null until JOIN was accepted
 
     ClientHandler(Socket socket, QuizServer server) throws IOException {
@@ -41,49 +50,52 @@ class ClientHandler implements Runnable {
     }
 
     private void handle(String line) {
-        String[] parts = line.split(Protocol.SEPARATOR, -1);
-        String type = parts[0];
+        Message message;
+        try {
+            message = parser.parse(line);
+        } catch (IllegalArgumentException e) {
+            sendError("Ungültige Nachricht: " + e.getMessage());
+            return;
+        }
 
-        if (type.equals(Protocol.JOIN) && parts.length == 2) {
-            handleJoin(parts[1]);
-        } else if (type.equals(Protocol.ANSWER) && parts.length == 3) {
-            handleAnswer(parts[1], parts[2]);
+        if (message instanceof JoinMessage) {
+            JoinMessage join = (JoinMessage) message;
+            handleJoin(join.getPlayerName());
+        } else if (message instanceof AnswerMessage) {
+            handleAnswer((AnswerMessage) message);
         } else {
-            send(Protocol.ERROR + ";Ungültige Nachricht: " + Protocol.clean(line));
+            sendError("Unerwartete Nachricht: " + message.getType());
         }
     }
 
     private void handleJoin(String rawName) {
         if (player != null) {
-            send(Protocol.ERROR + ";Bereits beigetreten");
+            sendError("Bereits beigetreten");
             return;
         }
-        String name = Protocol.clean(rawName);
-        if (name.isEmpty() || name.length() > 20) {
-            send(Protocol.ERROR + ";Name muss 1 bis 20 Zeichen lang sein");
+        String name = rawName.trim();
+        if (name.isEmpty() || name.length() > MAX_NAME_LENGTH) {
+            sendError("Name muss 1 bis " + MAX_NAME_LENGTH + " Zeichen lang sein");
             return;
         }
         Player newPlayer = new Player(name);
         String error = server.join(newPlayer);
         if (error != null) {
-            send(Protocol.ERROR + ";" + error);
+            sendError(error);
             return;
         }
+        // WELCOME has to be the first message, broadcasts only reach clients with a player
+        send(new WelcomeMessage(name));
         player = newPlayer;
-        send(Protocol.WELCOME + ";" + name);
         server.sendPlayerList();
     }
 
-    private void handleAnswer(String questionNr, String answer) {
+    private void handleAnswer(AnswerMessage message) {
         if (player == null) {
-            send(Protocol.ERROR + ";Zuerst JOIN senden");
+            sendError("Zuerst JOIN senden");
             return;
         }
-        try {
-            server.answer(player, Integer.parseInt(questionNr.trim()), answer);
-        } catch (NumberFormatException e) {
-            send(Protocol.ERROR + ";Ungültige Fragennummer");
-        }
+        server.answer(player, message.getQuestionNr(), message.getAnswerIndex());
     }
 
     Player getPlayer() {
@@ -91,15 +103,19 @@ class ClientHandler implements Runnable {
     }
 
     /** synchronized: the game thread and this thread may send at the same time. */
-    synchronized void send(String line) {
-        out.println(line);
+    synchronized void send(Message message) {
+        out.println(message.encode());
+    }
+
+    private void sendError(String text) {
+        send(new ErrorMessage(Protocol.clean(text)));
     }
 
     void close() {
         try {
             socket.close();
         } catch (IOException e) {
-            // already closed, nothing to do
+            server.log("Socket konnte nicht geschlossen werden: " + e.getMessage());
         }
     }
 }

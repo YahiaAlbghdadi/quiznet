@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
 
-<!-- TODO: (Yasen) Connection screen: name, host, port, connect button, error display -->
-<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-           fx:controller="at.fhtw.quiznet.ui.ConnectController">
-    <Label text="QuizNet – Connect"/>
-</StackPane>
+<VBox alignment="CENTER" spacing="12.0" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="at.fhtw.quiznet.ui.ConnectController">
+    <padding>
+        <Insets bottom="24.0" left="24.0" right="24.0" top="24.0"/>
+    </padding>
+    <Label style="-fx-font-size: 20px; -fx-font-weight: bold;" text="QuizNet - Connect"/>
+    <TextField fx:id="hostField" promptText="Server Host (e.g. 127.0.0.1)"/>
+    <TextField fx:id="portField" promptText="Port (e.g. 5000)"/>
+    <TextField fx:id="nameField" promptText="Player Name"/>
+    <Button fx:id="connectButton" maxWidth="Infinity" onAction="#onConnect" text="Connect"/>
+    <Label fx:id="statusLabel" wrapText="true"/>
+</VBox>

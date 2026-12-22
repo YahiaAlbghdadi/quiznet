@@ -2,7 +2,8 @@ package at.fhtw.quiznet.server;
 
 import at.fhtw.quiznet.model.Player;
 import at.fhtw.quiznet.model.Question;
-import at.fhtw.quiznet.net.Protocol;
+import at.fhtw.quiznet.net.Message;
+import at.fhtw.quiznet.net.PlayersMessage;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -123,7 +124,7 @@ public class QuizServer {
         return null;
     }
 
-    void answer(Player player, int questionNr, String answer) {
+    void answer(Player player, int questionNr, int answer) {
         GameSession current = session;
         if (current != null) {
             current.answer(player, questionNr, answer);
@@ -149,11 +150,11 @@ public class QuizServer {
         return false;
     }
 
-    /** Sends a line to every player that has joined. */
-    void broadcast(String line) {
+    /** Sends a message to every player that has joined. */
+    void broadcast(Message message) {
         for (ClientHandler client : clients) {
             if (client.getPlayer() != null) {
-                client.send(line);
+                client.send(message);
             }
         }
     }
@@ -164,7 +165,7 @@ public class QuizServer {
         for (Player player : lobby.getPlayers()) {
             names.add(player.getName());
         }
-        broadcast(Protocol.PLAYERS + ";" + String.join("|", names));
+        broadcast(new PlayersMessage(names));
         if (listener != null) {
             listener.playersChanged(names);
         }

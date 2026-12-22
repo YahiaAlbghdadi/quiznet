@@ -1,10 +1,58 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
 
-<!-- TODO: (Yahia) load questions, list connected players, start game -->
-<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-           fx:controller="at.fhtw.quiznet.ui.HostController">
-    <Label text="QuizNet – Host"/>
-</StackPane>
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="at.fhtw.quiznet.ui.HostController">
+    <padding>
+        <Insets top="12" right="12" bottom="12" left="12"/>
+    </padding>
+
+    <top>
+        <VBox spacing="8">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label text="Port:"/>
+                <TextField fx:id="portField" prefColumnCount="6"/>
+                <Button fx:id="serverButton" text="Server starten" onAction="#onToggleServer"/>
+                <Label fx:id="serverStatusLabel" text="Server gestoppt"/>
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Button text="Fragen laden…" onAction="#onLoadQuestions"/>
+                <Label fx:id="questionsLabel" text="Keine Fragen geladen" wrapText="true"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <HBox spacing="12">
+            <padding>
+                <Insets top="12"/>
+            </padding>
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                <Label fx:id="playersLabel" text="Spieler (0)"/>
+                <ListView fx:id="playersList" VBox.vgrow="ALWAYS"/>
+            </VBox>
+            <VBox spacing="4" HBox.hgrow="ALWAYS">
+                <Label text="Log"/>
+                <TextArea fx:id="logArea" editable="false" wrapText="true" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </HBox>
+    </center>
+
+    <bottom>
+        <HBox spacing="8" alignment="CENTER_RIGHT">
+            <padding>
+                <Insets top="12"/>
+            </padding>
+            <Button fx:id="startGameButton" text="Spiel starten" defaultButton="true" onAction="#onStartGame"/>
+        </HBox>
+    </bottom>
+</BorderPane>

@@ -1,3 +1,8 @@
 type;question;answers;correct
 MC;Was ist die Hauptstadt von Österreich?;Wien|Graz|Linz|Salzburg;0
 TF;Java ist eine kompilierte Sprache.;Wahr|Falsch;0
+MC;Welcher Port ist der Standard für HTTP?;21|80|443|8080;1
+TF;Ein TCP-Socket garantiert die Reihenfolge der Daten.;Wahr|Falsch;0
+MC;Welche Klasse wartet in Java auf eingehende TCP-Verbindungen?;Socket|ServerSocket|DatagramSocket|URL;1
+TF;JavaFX-Elemente dürfen aus jedem Thread verändert werden.;Wahr|Falsch;1
+MC;Wie viele Bits hat ein Byte?;4|8|16|32;1

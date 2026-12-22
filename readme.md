@@ -16,13 +16,13 @@ implementiert, es werden keine zusätzlichen Libraries oder Frameworks verwendet
 
 ### Must Have Features (Genügend – 4)
 
-- [ ] **Yahia Albaghdadi – TCP-Server & Fragen**
+- [x] **Yahia Albaghdadi – TCP-Server & Fragen**
   - ServerSocket mit eigenem Thread pro Client (`ClientHandler`)
   - Lobby mit Spielerliste, doppelte Namen werden abgelehnt
   - Klassenhierarchie `Question` → `MultipleChoiceQuestion` → `TrueFalseQuestion` (Overriding von `checkAnswer()` / `getType()`, mehrere Konstruktoren)
   - Fragen werden aus einer CSV-Datei geladen, fehlerhafte Zeilen lösen eine eigene `QuestionFormatException` mit Zeilennummer aus
   - Host-GUI: Fragen laden, verbundene Spieler sehen, Spiel starten
-- [ ] **Yasen Mihov – JavaFX-Client & Verbindung**
+- [x] **Yasen Mihov – JavaFX-Client & Verbindung**
   - FXML-GUI mit Verbindungs-, Lobby-, Frage- und Ergebnisansicht
   - Verbindungsaufbau und Empfangen von Nachrichten laufen in eigenen Threads, GUI-Updates über `Platform.runLater`
   - Klassenhierarchie `Message` → `JoinMessage`, `AnswerMessage`, `QuestionMessage`, … (Overriding von `encode()`)
@@ -31,7 +31,7 @@ implementiert, es werden keine zusätzlichen Libraries oder Frameworks verwendet
 
 ### Should Have Features (Befriedigend – 3)
 
-- [ ] **Yahia Albaghdadi – Weitere Fragetypen & Punktesystem:** neuer Fragetyp `EstimateQuestion` (Schätzfrage, der nächste Wert gewinnt), Punkte abhängig von der Antwortzeit
+- [x] **Yahia Albaghdadi – Weitere Fragetypen & Punktesystem:** neuer Fragetyp `EstimateQuestion` (Schätzfrage, der nächste Wert gewinnt), Punkte abhängig von der Antwortzeit
 - [ ] **Yasen Mihov – Countdown & Live-Rangliste:** Countdown pro Frage, nach jeder Frage Anzeige von richtig/falsch, der richtigen Antwort und der aktuellen Rangliste
 
 ### Nice to Have Features (Gut – 2)

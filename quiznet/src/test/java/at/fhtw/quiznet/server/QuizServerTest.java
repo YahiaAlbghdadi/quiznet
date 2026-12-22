@@ -1,5 +1,6 @@
 package at.fhtw.quiznet.server;
 
+import at.fhtw.quiznet.model.EstimateQuestion;
 import at.fhtw.quiznet.model.MultipleChoiceQuestion;
 import at.fhtw.quiznet.model.Question;
 import at.fhtw.quiznet.model.TrueFalseQuestion;
@@ -85,17 +86,48 @@ class QuizServerTest {
                 new TrueFalseQuestion("Java ist eine Insel.", true));
         server.startGame(questions);
 
-        assertEquals("QUESTION|1|Hauptstadt?|Wien|Graz", anna.waitFor("QUESTION"));
+        assertEquals("QUESTION|1|MC|2|Hauptstadt?|Wien|Graz", anna.waitFor("QUESTION"));
         ben.waitFor("QUESTION");
         anna.out.println("ANSWER|1|0"); // correct
         ben.out.println("ANSWER|1|1");  // wrong
+        String[] annaRound = anna.waitFor("ROUND").split("\\|");
+        String[] benRound = ben.waitFor("ROUND").split("\\|");
+        int annaPoints = Integer.parseInt(annaRound[2]);
+        assertTrue(annaPoints >= 50 && annaPoints <= 100);
+        assertEquals("0", benRound[2]);
+        assertEquals("Wien", annaRound[3]);
+        assertEquals("Anna: " + annaPoints, annaRound[4]);
 
         anna.waitFor("QUESTION");
         ben.waitFor("QUESTION");
         anna.out.println("ANSWER|2|0");
         ben.out.println("ANSWER|2|0");
 
-        assertEquals("RESULT|Anna: 200|Ben: 100", ben.waitFor("RESULT"));
+        String[] result = ben.waitFor("RESULT").split("\\|");
+        assertTrue(result[1].startsWith("Anna: "));
+        assertTrue(result[2].startsWith("Ben: "));
+    }
+
+    @Test
+    void closestEstimateWins() throws Exception {
+        TestClient anna = new TestClient();
+        TestClient ben = new TestClient();
+        anna.out.println("JOIN|Anna");
+        anna.waitFor("WELCOME");
+        ben.out.println("JOIN|Ben");
+        ben.waitFor("PLAYERS");
+
+        server.startGame(List.of(new EstimateQuestion("Jahr?", 1995)));
+        assertEquals("QUESTION|1|EST|2|Jahr?", anna.waitFor("QUESTION"));
+        ben.waitFor("QUESTION");
+        anna.out.println("ANSWER|1|1900");
+        ben.out.println("ANSWER|1|1990");
+
+        String[] annaRound = anna.waitFor("ROUND").split("\\|");
+        String[] benRound = ben.waitFor("ROUND").split("\\|");
+        assertEquals("0", annaRound[2]);
+        assertTrue(Integer.parseInt(benRound[2]) >= 50);
+        assertEquals("1995", benRound[3]);
     }
 
     @Test

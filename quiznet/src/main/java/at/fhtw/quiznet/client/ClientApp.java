@@ -6,6 +6,7 @@ import at.fhtw.quiznet.net.MessageParser;
 import at.fhtw.quiznet.net.PlayersMessage;
 import at.fhtw.quiznet.net.QuestionMessage;
 import at.fhtw.quiznet.net.ResultMessage;
+import at.fhtw.quiznet.net.RoundMessage;
 import at.fhtw.quiznet.net.WelcomeMessage;
 import at.fhtw.quiznet.ui.ConnectController;
 import at.fhtw.quiznet.ui.LobbyController;
@@ -108,7 +109,11 @@ public class ClientApp extends Application {
             if (questionController == null) {
                 showQuestionView();
             }
-            questionController.displayQuestion(question.getQuestionNr(), question.getText(), question.getOptions());
+            questionController.displayQuestion(question);
+        } else if (message instanceof RoundMessage) {
+            if (questionController != null) {
+                questionController.showRoundResult((RoundMessage) message);
+            }
         } else if (message instanceof ResultMessage) {
             showResultView();
             resultController.setResults("Final Scoreboard", ((ResultMessage) message).getRankings());

@@ -31,6 +31,17 @@ class QuestionTest {
     }
 
     @Test
+    void estimateMeasuresDistance() {
+        EstimateQuestion q = new EstimateQuestion("Jahr?", 1995);
+        assertEquals(5, q.getDistance(1990));
+        assertEquals(5, q.getDistance(2000));
+        assertTrue(q.checkAnswer("1995"));
+        assertFalse(q.checkAnswer("abc"));
+        assertEquals("1995", q.getCorrectAnswer());
+        assertEquals("EST", q.getType());
+    }
+
+    @Test
     void invalidQuestionsAreRejected() {
         assertThrows(IllegalArgumentException.class,
                 () -> new MultipleChoiceQuestion("", List.of("A", "B"), 0));

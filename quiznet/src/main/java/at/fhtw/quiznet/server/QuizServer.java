@@ -150,6 +150,14 @@ public class QuizServer {
         return false;
     }
 
+    void sendTo(Player player, Message message) {
+        for (ClientHandler client : clients) {
+            if (client.getPlayer() == player) {
+                client.send(message);
+            }
+        }
+    }
+
     /** Sends a message to every player that has joined. */
     void broadcast(Message message) {
         for (ClientHandler client : clients) {

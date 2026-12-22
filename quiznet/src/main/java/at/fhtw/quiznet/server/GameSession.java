@@ -1,11 +1,12 @@
 package at.fhtw.quiznet.server;
 
-import at.fhtw.quiznet.model.MultipleChoiceQuestion;
+import at.fhtw.quiznet.model.EstimateQuestion;
 import at.fhtw.quiznet.model.Player;
 import at.fhtw.quiznet.model.Question;
 import at.fhtw.quiznet.net.Protocol;
 import at.fhtw.quiznet.net.QuestionMessage;
 import at.fhtw.quiznet.net.ResultMessage;
+import at.fhtw.quiznet.net.RoundMessage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,9 +21,12 @@ class GameSession implements Runnable {
     private final List<Player> players;
     private final int secondsPerQuestion;
     private final int pauseMillis;
+    private final PointsCalculator calculator = new PointsCalculator();
 
-    private final Map<Player, Integer> answers = new HashMap<>(); // answers to the current question
-    private int currentNr = 0;                                    // 0 = no question open
+    private final Map<Player, Integer> answers = new HashMap<>();
+    private final Map<Player, Long> answerTimes = new HashMap<>();
+    private int currentNr = 0; // 0 = no question open
+    private long questionStart;
     private volatile boolean running = true;
 
     GameSession(QuizServer server, List<Question> questions, List<Player> players,
@@ -56,31 +60,35 @@ class GameSession implements Runnable {
     private void playQuestion(int nr, Question question) throws InterruptedException {
         startQuestion(nr);
         server.log("Frage " + nr + ": " + question.getText());
-        server.broadcast(questionMessage(nr, question));
+        server.broadcast(new QuestionMessage(nr, question.getType(), secondsPerQuestion,
+                Protocol.clean(question.getText()), question.getOptions()));
 
-        // wait until everyone answered or the time is up
         long end = System.currentTimeMillis() + secondsPerQuestion * 1000L;
         while (running && System.currentTimeMillis() < end && !allAnswered()) {
             Thread.sleep(100);
         }
+        closeQuestion();
 
-        Map<Player, Integer> given = closeQuestion();
-        for (Player player : given.keySet()) {
-            if (question.checkAnswer(String.valueOf(given.get(player)))) {
-                player.addPoints(question.getPoints());
-            }
+        Map<Player, Integer> roundPoints = calculatePoints(question);
+        for (Player player : players) {
+            player.addPoints(roundPoints.get(player));
+        }
+        List<String> ranking = ranking();
+        for (Player player : players) {
+            server.sendTo(player, new RoundMessage(nr, roundPoints.get(player),
+                    question.getCorrectAnswer(), ranking));
         }
     }
 
     private synchronized void startQuestion(int nr) {
         answers.clear();
+        answerTimes.clear();
+        questionStart = System.currentTimeMillis();
         currentNr = nr;
     }
 
-    /** Stops accepting answers and returns a copy of the answers given. */
-    private synchronized Map<Player, Integer> closeQuestion() {
+    private synchronized void closeQuestion() {
         currentNr = 0;
-        return new HashMap<>(answers);
     }
 
     private synchronized boolean allAnswered() {
@@ -96,19 +104,60 @@ class GameSession implements Runnable {
     synchronized void answer(Player player, int nr, int answer) {
         if (nr == currentNr && players.contains(player) && !answers.containsKey(player)) {
             answers.put(player, answer);
+            answerTimes.put(player, System.currentTimeMillis() - questionStart);
         }
+    }
+
+    /** Points of every player for this question, 0 for a wrong or missing answer. */
+    private synchronized Map<Player, Integer> calculatePoints(Question question) {
+        List<Player> winners;
+        if (question instanceof EstimateQuestion) {
+            winners = findClosest((EstimateQuestion) question);
+        } else {
+            winners = findCorrect(question);
+        }
+
+        Map<Player, Integer> result = new HashMap<>();
+        for (Player player : players) {
+            int points = 0;
+            if (winners.contains(player)) {
+                points = calculator.calculate(question.getPoints(), answerTimes.get(player),
+                        secondsPerQuestion * 1000L);
+            }
+            result.put(player, points);
+        }
+        return result;
+    }
+
+    private List<Player> findCorrect(Question question) {
+        List<Player> winners = new ArrayList<>();
+        for (Player player : answers.keySet()) {
+            if (question.checkAnswer(String.valueOf(answers.get(player)))) {
+                winners.add(player);
+            }
+        }
+        return winners;
+    }
+
+    /** Several players can win if their guesses are equally close. */
+    private List<Player> findClosest(EstimateQuestion question) {
+        List<Player> winners = new ArrayList<>();
+        long bestDistance = Long.MAX_VALUE;
+        for (Player player : answers.keySet()) {
+            long distance = question.getDistance(answers.get(player));
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                winners.clear();
+            }
+            if (distance == bestDistance) {
+                winners.add(player);
+            }
+        }
+        return winners;
     }
 
     void stop() {
         running = false;
-    }
-
-    private QuestionMessage questionMessage(int nr, Question question) {
-        List<String> options = new ArrayList<>();
-        if (question instanceof MultipleChoiceQuestion) {
-            options = ((MultipleChoiceQuestion) question).getOptions();
-        }
-        return new QuestionMessage(nr, Protocol.clean(question.getText()), options);
     }
 
     /** Entries like "Anna: 200", best first. */

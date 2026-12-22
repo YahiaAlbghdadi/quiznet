@@ -6,3 +6,5 @@ TF;Ein TCP-Socket garantiert die Reihenfolge der Daten.;Wahr|Falsch;0
 MC;Welche Klasse wartet in Java auf eingehende TCP-Verbindungen?;Socket|ServerSocket|DatagramSocket|URL;1
 TF;JavaFX-Elemente dürfen aus jedem Thread verändert werden.;Wahr|Falsch;1
 MC;Wie viele Bits hat ein Byte?;4|8|16|32;1
+EST;In welchem Jahr wurde Java veröffentlicht?;;1995
+EST;Wie hoch ist der Stephansdom in Metern?;;136

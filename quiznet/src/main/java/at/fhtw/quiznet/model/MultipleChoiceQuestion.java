@@ -5,6 +5,8 @@ import java.util.List;
 /** Question with several answer options, exactly one is correct. The answer is the option index. */
 public class MultipleChoiceQuestion extends Question {
 
+    public static final int MAX_OPTIONS = 4;
+
     private final List<String> options;
     private final int correctIndex;
 
@@ -16,6 +18,9 @@ public class MultipleChoiceQuestion extends Question {
         super(text, points);
         if (options == null || options.size() < 2) {
             throw new IllegalArgumentException("Mindestens zwei Antwortmöglichkeiten nötig");
+        }
+        if (options.size() > MAX_OPTIONS) {
+            throw new IllegalArgumentException("Höchstens " + MAX_OPTIONS + " Antwortmöglichkeiten erlaubt");
         }
         for (String option : options) {
             if (option == null || option.isBlank()) {
@@ -29,6 +34,7 @@ public class MultipleChoiceQuestion extends Question {
         this.correctIndex = correctIndex;
     }
 
+    @Override
     public List<String> getOptions() {
         return options;
     }
@@ -37,6 +43,7 @@ public class MultipleChoiceQuestion extends Question {
         return correctIndex;
     }
 
+    @Override
     public String getCorrectAnswer() {
         return options.get(correctIndex);
     }

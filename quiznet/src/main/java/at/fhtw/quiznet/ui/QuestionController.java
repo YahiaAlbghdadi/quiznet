@@ -2,11 +2,15 @@ package at.fhtw.quiznet.ui;
 
 import at.fhtw.quiznet.client.QuizClient;
 import at.fhtw.quiznet.net.AnswerMessage;
+import at.fhtw.quiznet.net.QuestionMessage;
+import at.fhtw.quiznet.net.RoundMessage;
 import java.io.IOException;
 import java.util.List;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
 
 public class QuestionController {
     @FXML
@@ -25,6 +29,12 @@ public class QuestionController {
     private Button optionDButton;
 
     @FXML
+    private HBox estimateBox;
+
+    @FXML
+    private TextField estimateField;
+
+    @FXML
     private Label feedbackLabel;
 
     private QuizClient client;
@@ -34,10 +44,11 @@ public class QuestionController {
         this.client = client;
     }
 
-    /** Shows the question; buttons without an option (e.g. true/false questions) are hidden. */
-    public void displayQuestion(int questionNr, String questionText, List<String> options) {
-        this.questionNr = questionNr;
-        questionLabel.setText(questionNr + ". " + questionText);
+    /** Shows the question; buttons without an option are hidden, estimate questions get a text field. */
+    public void displayQuestion(QuestionMessage question) {
+        questionNr = question.getQuestionNr();
+        questionLabel.setText(questionNr + ". " + question.getText());
+        List<String> options = question.getOptions();
         Button[] buttons = {optionAButton, optionBButton, optionCButton, optionDButton};
         for (int i = 0; i < buttons.length; i++) {
             boolean hasOption = i < options.size();
@@ -46,7 +57,19 @@ public class QuestionController {
             buttons[i].setManaged(hasOption);
             buttons[i].setDisable(false);
         }
+        boolean isEstimate = options.isEmpty();
+        estimateBox.setVisible(isEstimate);
+        estimateBox.setManaged(isEstimate);
+        estimateBox.setDisable(false);
+        estimateField.clear();
         feedbackLabel.setText("");
+    }
+
+    /** Shows the correct answer and the points of this player. */
+    public void showRoundResult(RoundMessage round) {
+        setInputDisabled(true);
+        feedbackLabel.setText("Correct answer: " + round.getCorrectAnswer()
+                + " (+" + round.getPoints() + " points)");
     }
 
     public void showFeedback(String text) {
@@ -73,25 +96,35 @@ public class QuestionController {
         submitAnswer(3);
     }
 
-    private void submitAnswer(int answerIndex) {
-        setOptionsDisabled(true);
+    @FXML
+    private void onSubmitEstimate() {
+        try {
+            submitAnswer(Integer.parseInt(estimateField.getText().trim()));
+        } catch (NumberFormatException e) {
+            feedbackLabel.setText("Please enter a whole number.");
+        }
+    }
+
+    private void submitAnswer(int answer) {
+        setInputDisabled(true);
         if (client == null) {
             feedbackLabel.setText("No active client.");
             return;
         }
         try {
-            client.send(new AnswerMessage(questionNr, answerIndex));
+            client.send(new AnswerMessage(questionNr, answer));
             feedbackLabel.setText("Answer submitted.");
         } catch (IOException e) {
             feedbackLabel.setText("Failed to send answer: " + e.getMessage());
-            setOptionsDisabled(false);
+            setInputDisabled(false);
         }
     }
 
-    private void setOptionsDisabled(boolean disabled) {
+    private void setInputDisabled(boolean disabled) {
         optionAButton.setDisable(disabled);
         optionBButton.setDisable(disabled);
         optionCButton.setDisable(disabled);
         optionDButton.setDisable(disabled);
+        estimateBox.setDisable(disabled);
     }
 }

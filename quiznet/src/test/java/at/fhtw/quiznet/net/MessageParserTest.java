@@ -24,17 +24,37 @@ class MessageParserTest {
         assertEquals("ANSWER|3|1", line);
         AnswerMessage parsed = (AnswerMessage) parser.parse(line);
         assertEquals(3, parsed.getQuestionNr());
-        assertEquals(1, parsed.getAnswerIndex());
+        assertEquals(1, parsed.getAnswer());
     }
 
     @Test
     void questionMessage() {
-        String line = new QuestionMessage(2, "Hauptstadt?", List.of("Wien", "Graz", "Linz")).encode();
-        assertEquals("QUESTION|2|Hauptstadt?|Wien|Graz|Linz", line);
+        String line = new QuestionMessage(2, "MC", 20, "Hauptstadt?", List.of("Wien", "Graz", "Linz")).encode();
+        assertEquals("QUESTION|2|MC|20|Hauptstadt?|Wien|Graz|Linz", line);
         QuestionMessage parsed = (QuestionMessage) parser.parse(line);
         assertEquals(2, parsed.getQuestionNr());
         assertEquals("Hauptstadt?", parsed.getText());
         assertEquals(List.of("Wien", "Graz", "Linz"), parsed.getOptions());
+    }
+
+    @Test
+    void estimateQuestionHasNoOptions() {
+        String line = new QuestionMessage(1, "EST", 15, "Jahr?", List.of()).encode();
+        assertEquals("QUESTION|1|EST|15|Jahr?", line);
+        QuestionMessage parsed = (QuestionMessage) parser.parse(line);
+        assertEquals("EST", parsed.getQuestionType());
+        assertEquals(15, parsed.getSeconds());
+        assertTrue(parsed.getOptions().isEmpty());
+    }
+
+    @Test
+    void roundMessage() {
+        String line = new RoundMessage(2, 87, "Wien", List.of("Anna: 87", "Ben: 0")).encode();
+        assertEquals("ROUND|2|87|Wien|Anna: 87|Ben: 0", line);
+        RoundMessage parsed = (RoundMessage) parser.parse(line);
+        assertEquals(87, parsed.getPoints());
+        assertEquals("Wien", parsed.getCorrectAnswer());
+        assertEquals(List.of("Anna: 87", "Ben: 0"), parsed.getRankings());
     }
 
     @Test
@@ -58,6 +78,6 @@ class MessageParserTest {
         assertThrows(IllegalArgumentException.class, () -> parser.parse("HELLO|x"));
         assertThrows(IllegalArgumentException.class, () -> parser.parse("ANSWER|abc|1"));
         assertThrows(IllegalArgumentException.class, () -> parser.parse("JOIN"));
-        assertThrows(IllegalArgumentException.class, () -> parser.parse("QUESTION|1|Only one option|A"));
+        assertThrows(IllegalArgumentException.class, () -> parser.parse("QUESTION|1|MC|20|Only one option|A"));
     }
 }

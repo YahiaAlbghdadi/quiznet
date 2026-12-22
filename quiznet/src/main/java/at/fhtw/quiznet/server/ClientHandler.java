@@ -95,7 +95,7 @@ class ClientHandler implements Runnable {
             sendError("Zuerst JOIN senden");
             return;
         }
-        server.answer(player, message.getQuestionNr(), message.getAnswerIndex());
+        server.answer(player, message.getQuestionNr(), message.getAnswer());
     }
 
     Player getPlayer() {

@@ -29,16 +29,33 @@ public class MessageParser {
         } else if (type.equals(Protocol.PLAYERS)) {
             return new PlayersMessage(listFrom(parts, 1));
         } else if (type.equals(Protocol.QUESTION)) {
-            // QUESTION|nr|text + 2 to 4 options = 5 to 7 fields
-            if (parts.length < 5 || parts.length > 7) {
-                throw new IllegalArgumentException("QUESTION needs 2 to 4 options: " + rawLine);
+            return parseQuestion(parts);
+        } else if (type.equals(Protocol.ROUND)) {
+            if (parts.length < 4) {
+                throw new IllegalArgumentException("ROUND needs at least 4 fields, got " + parts.length);
             }
-            return new QuestionMessage(toNumber(parts[1]), parts[2], listFrom(parts, 3));
+            return new RoundMessage(toNumber(parts[1]), toNumber(parts[2]), parts[3], listFrom(parts, 4));
         } else if (type.equals(Protocol.RESULT)) {
             return new ResultMessage(listFrom(parts, 1));
         } else {
             throw new IllegalArgumentException("Unknown message type: " + type);
         }
+    }
+
+    private QuestionMessage parseQuestion(String[] parts) {
+        if (parts.length < 5) {
+            throw new IllegalArgumentException("QUESTION needs at least 5 fields, got " + parts.length);
+        }
+        String questionType = parts[2];
+        List<String> options = listFrom(parts, 5);
+        if (questionType.equals("EST")) {
+            if (!options.isEmpty()) {
+                throw new IllegalArgumentException("EST questions have no options");
+            }
+        } else if (options.size() < 2 || options.size() > 4) {
+            throw new IllegalArgumentException("QUESTION needs 2 to 4 options, got " + options.size());
+        }
+        return new QuestionMessage(toNumber(parts[1]), questionType, toNumber(parts[3]), parts[4], options);
     }
 
     private void checkFieldCount(String[] parts, int expected) {

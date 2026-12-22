@@ -12,6 +12,7 @@ import java.util.List;
 /**
  * Reads a question catalog from a CSV file.
  * Format per line: type;question;answers;correct  (answers separated by '|').
+ * Types: MC (correct = option index), TF (0 = Wahr, 1 = Falsch), EST (answers empty, correct = number).
  * The header line "type;..." and empty lines are skipped.
  */
 public class QuestionLoader {
@@ -57,6 +58,8 @@ public class QuestionLoader {
                     throw new QuestionFormatException("Bei TF muss die richtige Antwort 0 oder 1 sein", lineNumber);
                 }
                 return new TrueFalseQuestion(text, correct == 0);
+            } else if (type.equals("EST")) {
+                return new EstimateQuestion(text, correct);
             } else {
                 throw new QuestionFormatException("Unbekannter Fragetyp: " + type, lineNumber);
             }

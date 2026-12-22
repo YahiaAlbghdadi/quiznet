@@ -1,5 +1,8 @@
 package at.fhtw.quiznet.model;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Base class of the question hierarchy (MultipleChoiceQuestion, TrueFalseQuestion, ...). */
 public abstract class Question {
 
@@ -34,8 +37,16 @@ public abstract class Question {
     /** Checks the answer a player sent (as received over the network). */
     public abstract boolean checkAnswer(String answer);
 
-    /** Short type code, same as in the CSV file (e.g. "MC", "TF"). */
+    /** Short type code, same as in the CSV file (e.g. "MC", "TF", "EST"). */
     public abstract String getType();
+
+    /** The correct answer as text, shown to the players after the question. */
+    public abstract String getCorrectAnswer();
+
+    /** Answer options to choose from, empty if the question has none. */
+    public List<String> getOptions() {
+        return new ArrayList<>();
+    }
 
     @Override
     public String toString() {

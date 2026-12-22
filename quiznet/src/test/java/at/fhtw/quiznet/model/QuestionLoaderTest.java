@@ -86,4 +86,18 @@ class QuestionLoaderTest {
         Path file = writeCsv("MC; ;A|B;0\n");
         assertThrows(QuestionFormatException.class, () -> new QuestionLoader().load(file));
     }
+
+    @Test
+    void estimateQuestionLoads() throws Exception {
+        Path file = writeCsv("EST;Jahr?;;1995\n");
+        List<Question> questions = new QuestionLoader().load(file);
+        assertInstanceOf(EstimateQuestion.class, questions.get(0));
+        assertEquals("1995", questions.get(0).getCorrectAnswer());
+    }
+
+    @Test
+    void tooManyOptionsThrows() throws Exception {
+        Path file = writeCsv("MC;Frage;A|B|C|D|E;0\n");
+        assertThrows(QuestionFormatException.class, () -> new QuestionLoader().load(file));
+    }
 }
